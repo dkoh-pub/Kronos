@@ -1,0 +1,34 @@
+# Keep the build context small — only model/, webui/, requirements.txt, wsgi.py and
+# the single bundled sample CSV (tests/data/regression_input.csv) are needed.
+.git
+.gitignore
+.dockerignore
+**/__pycache__
+**/*.py[cod]
+**/.DS_Store
+*.log
+
+# Docs / assets not needed in the image
+figures/
+*.md
+LICENSE
+
+# Training pipelines and example scripts are not part of the web service
+finetune/
+finetune_csv/
+examples/
+
+# Web UI runtime artifacts / scripts the container doesn't use
+webui/prediction_results/
+webui/start.sh
+webui/run.py
+
+# Tests — but keep the one CSV the Dockerfile seeds from
+tests/*.py
+tests/data/regression_output_*.csv
+tests/data/generate_regression_output.py
+
+# Local envs
+.venv/
+venv/
+env/

@@ -1,0 +1,31 @@
+# Kronos Web UI — one-command deployment.
+#
+#   docker compose up -d --build      # build image + start
+#   open http://<host-ip>:7070
+#
+# Publishes on 0.0.0.0:7070 with a healthcheck and auto-restart. State lives in two
+# named volumes: `kronos-data` (your OHLCV CSVs + run results) and `kronos-hf-cache`
+# (downloaded model weights, so they are fetched only once).
+name: kronos
+
+services:
+  kronos-webui:
+    build: .
+    image: kronos/webui
+    container_name: kronos-webui
+    ports:
+      - "7070:7070"                 # change the host side (left) to relocate, e.g. "8090:7070"
+    volumes:
+      - kronos-data:/data           # drop OHLCV CSVs here; results land in /data/results
+      - kronos-hf-cache:/hf-cache   # HF weight cache; persists across restarts
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/api/model-status"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  kronos-data:
+  kronos-hf-cache:

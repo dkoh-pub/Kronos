@@ -92,6 +92,49 @@ We release a family of pre-trained models with varying capacities to suit differ
 pip install -r requirements.txt
 ```
 
+### 🐳 Run the Web UI with Docker
+
+The fastest way to get an interactive forecasting UI (and HTTP API) running is the bundled Docker image. It is **CPU-only**, so no GPU is required.
+
+**Prerequisites:** Docker Engine with the Compose plugin (`docker compose`).
+
+```shell
+# From the repository root
+docker compose up -d --build
+```
+
+Then open **`http://<host-ip>:7070`** (or `http://localhost:7070` on the same machine).
+
+In the UI: click **Load Model** (e.g. `Kronos-small`, device `cpu`), pick the bundled sample dataset (seeded automatically on first run), then **Predict**.
+
+**What this gives you:**
+
+- The web app published on `0.0.0.0:7070`, with a healthcheck and `restart: unless-stopped`.
+- The same endpoints as an **HTTP API** — `POST /api/load-model`, `POST /api/predict`, `GET /api/data-files`, `GET /api/model-status`. Example:
+  ```shell
+  curl -s -X POST http://localhost:7070/api/load-model \
+       -H 'Content-Type: application/json' \
+       -d '{"model_key":"kronos-small","device":"cpu"}'
+  ```
+- Two named volumes for state: `kronos-data` (your OHLCV CSVs + run results under `/data`) and `kronos-hf-cache` (downloaded model weights, fetched only once).
+
+**Use your own data:** drop any OHLCV CSV (columns `open,high,low,close`, optional `volume,amount,timestamps`) into the `kronos-data` volume, e.g.:
+
+```shell
+docker compose cp ./your_data.csv kronos-webui:/data/
+```
+
+**Common operations:**
+
+```shell
+docker compose ps          # status / health
+docker compose logs -f     # follow logs
+docker compose down        # stop & remove (named volumes persist)
+docker compose up -d --build   # rebuild after code changes
+```
+
+> **Notes:** The model is held in the worker process, so after a container restart click **Load Model** once more before predicting. The first model load downloads weights (~100 MB for `Kronos-small`) into the `kronos-hf-cache` volume. To change the published port, edit the host side of the `ports` mapping in `docker-compose.yml` (e.g. `"8090:7070"`).
+
 ### 📈 Making Forecasts
 
 Forecasting with Kronos is straightforward using the `KronosPredictor` class. It handles data preprocessing, normalization, prediction, and inverse normalization, allowing you to get from raw data to forecasts in just a few lines of code.
